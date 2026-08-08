@@ -261,7 +261,7 @@ export default function App() {
     clearQuizSession();
   };
 
-  // Prepare questions filtered by language, category, and level
+  // Fixed Prepare questions logic (Preserves empty array for empty books)
   const prepareQuestions = async (
     overrideCategory?: CategoryId, 
     level: DifficultyLevel = 'easy',
@@ -272,22 +272,22 @@ export default function App() {
       pool = await storageService.getQuestionsAsync();
     }
 
+    if (bookFilter) {
+      // Direct exact match for book category
+      const bookFiltered = pool.filter((q) => q.category?.toLowerCase() === bookFilter.toLowerCase());
+      return bookFiltered; // Returns empty array if book has 0 questions
+    }
+
     const currentLang = i18n.language || 'en';
     const langFiltered = pool.filter((q) => q.language === currentLang);
     pool = langFiltered.length > 0 ? langFiltered : pool.filter((q) => q.language === 'en' || !q.language);
 
-    if (bookFilter) {
-      const bookFiltered = pool.filter((q) => q.category?.toLowerCase() === bookFilter.toLowerCase());
-      if (bookFiltered.length > 0) pool = bookFiltered;
-    } else {
-      const catToUse = overrideCategory !== undefined ? overrideCategory : selectedCategory;
-      if (catToUse && catToUse !== 'all') {
-        const filtered = pool.filter((q) => q.category === catToUse);
-        if (filtered.length > 0) pool = filtered;
-      }
+    const catToUse = overrideCategory !== undefined ? overrideCategory : selectedCategory;
+    if (catToUse && catToUse !== 'all') {
+      const filtered = pool.filter((q) => q.category === catToUse);
+      if (filtered.length > 0) pool = filtered;
     }
 
-    // Filter by difficulty level if available in question object
     const levelFiltered = pool.filter(
       (q: any) => !q.difficulty || q.difficulty.toLowerCase() === level.toLowerCase()
     );
@@ -302,7 +302,6 @@ export default function App() {
   const handleStartLevelQuiz = async (catId: CategoryId, level: DifficultyLevel) => {
     const catProgress = levelProgress[catId] || { easyCompleted: false, mediumCompleted: false, hardCompleted: false };
 
-    // Lock validation
     if (level === 'medium' && !catProgress.easyCompleted) {
       alert('Pehle Easy level ke saare sawal hal karein tabhi Medium level unlock hoga!');
       return;
@@ -330,13 +329,14 @@ export default function App() {
     await handleStartLevelQuiz(catToUse, levelToStart);
   };
 
+  // Fixed Book Select Handler (Now Switches Screen Properly)
   const handleStartQuestionModeForBook = async (bookName: string) => {
     const selectedQuestions = await prepareQuestions(undefined, 'easy', bookName);
     setQuizQuestions(selectedQuestions);
     setCurrentQuestionIndex(0);
     setUserAnswers(new Array(selectedQuestions.length).fill(null));
     setQuizStartTime(Date.now());
-    setScreen('question');
+    setScreen('question_screen'); // Switches to QuestionScreen view
   };
 
   const handleSelectOption = (questionIndex: number, optionIndex: number) => {
@@ -373,7 +373,6 @@ export default function App() {
     const elapsedSeconds = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
     setQuizTimeSpent(elapsedSeconds);
 
-    // Unlock next level upon completing level questions for current category
     setLevelProgress((prev) => {
       const catKey = selectedCategory || 'all';
       const currentCatProg = prev[catKey] || { easyCompleted: false, mediumCompleted: false, hardCompleted: false };
@@ -430,7 +429,7 @@ export default function App() {
     }
   };
 
-  const isUserScreen = ['home', 'quiz', 'question', 'result', 'categories'].includes(screen);
+  const isUserScreen = ['home', 'quiz', 'question', 'question_screen', 'result', 'categories'].includes(screen);
 
   return (
     <AndroidFrame
@@ -507,6 +506,21 @@ export default function App() {
             />
           )}
 
+          {screen === 'question_screen' && (
+            <QuestionScreen
+              key="question_screen"
+              questions={quizQuestions}
+              currentQuestionIndex={currentQuestionIndex}
+              onNextQuestion={handleNextQuestion}
+              onPrevQuestion={handlePrevQuestion}
+              onSubmitQuiz={handleSubmitQuiz}
+              onExitQuiz={() => setScreen('question')}
+              settings={settings}
+              bookmarkedIds={stats.bookmarkedQuestionIds}
+              onToggleBookmark={handleToggleBookmark}
+            />
+          )}
+
           {screen === 'result' && (
             <ResultScreen
               key="result"
@@ -547,7 +561,7 @@ export default function App() {
       {/* Bottom Navigation */}
       {isUserScreen && (
         <BottomNavigation
-          currentScreen={screen === 'categories' ? 'quiz' : screen}
+          currentScreen={screen === 'categories' ? 'quiz' : screen === 'question_screen' ? 'question' : screen}
           onNavigate={(targetScreen) => {
             if (targetScreen === 'question') {
               setScreen('question');

@@ -134,6 +134,7 @@ export type AppScreen =
   | 'home'
   | 'quiz'
   | 'question'
+  | 'question_screen'
   | 'result'
   | 'settings'
   | 'categories'
