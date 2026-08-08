@@ -49,7 +49,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     const userSelected = userAnswers[idx];
     const correctIdx = Number(q.correctOptionIndex);
 
-    if (userSelected === null || userSelected === undefined) {
+    if (userSelected === null || userSelected === undefined || userSelected < 0) {
       skippedCount++;
     } else if (userSelected === correctIdx) {
       correctCount++;
@@ -86,16 +86,31 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   }, [percentage, settings.soundEnabled]);
 
   const getPerformanceRating = () => {
-    if (percentage === 100) return { title: 'Scripture Master! 🏆', sub: 'Outstanding! Perfect score on Scripture references.' };
-    if (percentage >= 80) return { title: 'Bible Scholar! 🌟', sub: 'Great job! Excellent knowledge of God’s Word.' };
-    if (percentage >= 60) return { title: 'Bible Explorer! 📖', sub: 'Good effort! Keep searching the Scriptures daily.' };
-    return { title: 'Keep Reading! ✝️', sub: 'Encouragement: Open your Bible to study these passages.' };
+    if (percentage === 100)
+      return {
+        title: 'Scripture Master! 🏆',
+        sub: 'Outstanding! Perfect score on Scripture references.',
+      };
+    if (percentage >= 80)
+      return {
+        title: 'Bible Scholar! 🌟',
+        sub: 'Great job! Excellent knowledge of God’s Word.',
+      };
+    if (percentage >= 60)
+      return {
+        title: 'Bible Explorer! 📖',
+        sub: 'Good effort! Keep searching the Scriptures daily.',
+      };
+    return {
+      title: `${t('result.keep_reading', 'Keep Reading!')} ✝️`,
+      sub: 'Encouragement: Open your Bible to study these passages.',
+    };
   };
 
   const rating = getPerformanceRating();
 
   return (
-    <div className="flex-1 flex flex-col p-4 sm:p-5 gap-5 pb-8 overflow-y-auto bg-slate-50 dark:bg-slate-900">
+    <div className="flex-1 flex flex-col p-4 sm:p-5 gap-5 pb-8 overflow-y-auto bg-slate-50 dark:bg-slate-900 selection:bg-amber-500 selection:text-white">
       {/* Result Hero Header Card */}
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
@@ -127,7 +142,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 {percentage}%
               </span>
               <span className="block text-[10px] text-blue-200 uppercase tracking-widest font-bold">
-                Percentage
+                {t('result.percentage', 'Percentage')}
               </span>
             </div>
           </div>
@@ -137,7 +152,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       {/* RESULT SUMMARY Grid */}
       <div className="flex flex-col gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
-          📊 {t('home.stats')} {t('result.title')}
+          📊 {t('result.stats_summary', 'STATISTICS QUIZ RESULTS')}
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -148,7 +163,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               {correctCount}
             </span>
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              {t('result.correct')}
+              {t('result.correct', 'Correct Answers')}
             </span>
           </div>
 
@@ -159,7 +174,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               {wrongCount}
             </span>
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              {t('result.wrong')}
+              {t('result.wrong', 'Wrong Answers')}
             </span>
           </div>
 
@@ -170,18 +185,18 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               {skippedCount}
             </span>
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              Skipped Questions
+              {t('result.skipped', 'Skipped Questions')}
             </span>
           </div>
 
-          {/* Percentage */}
+          {/* Percentage / Score */}
           <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 text-center shadow-xs flex flex-col items-center justify-center">
             <Percent className="w-5 h-5 text-blue-500 mb-1" />
             <span className="block text-lg font-black text-blue-600 dark:text-blue-400 font-mono">
               {percentage}%
             </span>
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              {t('result.score')}
+              {t('result.score', 'Your Score')}
             </span>
           </div>
 
@@ -192,7 +207,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               {formatTimeSpent(timeSpentSeconds)}
             </span>
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              Time Taken
+              {t('result.time_taken', 'Time Taken')}
             </span>
           </div>
         </div>
@@ -201,29 +216,32 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       {/* Action Buttons: Restart & Home */}
       <div className="flex flex-col gap-2.5">
         <button
+          type="button"
           onClick={onRestartQuiz}
-          className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-sm shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 border border-amber-300/60 active:scale-98 transition cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-sm shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 border border-amber-300/60 active:scale-95 hover:brightness-105 transition duration-150 cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4" /> {t('result.restart')}
+          <RotateCcw className="w-4 h-4" /> {t('result.restart', 'Restart Quiz')}
         </button>
 
         <button
+          type="button"
           onClick={onGoHome}
-          className="w-full py-3.5 px-5 rounded-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750 flex items-center justify-center gap-2 active:scale-98 transition cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750 flex items-center justify-center gap-2 active:scale-95 transition duration-150 cursor-pointer"
         >
-          <Home className="w-4 h-4" /> {t('result.go_home')}
+          <Home className="w-4 h-4" /> {t('result.go_home', 'Back to Home')}
         </button>
       </div>
 
       {/* Accordion / Expandable Question Review Section */}
       <div className="pt-2 flex flex-col gap-3">
         <button
+          type="button"
           onClick={() => setShowDetails(!showDetails)}
-          className="w-full p-3.5 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 transition cursor-pointer"
+          className="w-full p-3.5 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition duration-150 cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-blue-500" />
-            Review Question Scripture References ({questions.length})
+            {t('quiz.question', 'Question')} ({questions.length})
           </span>
           {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -234,13 +252,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               const selectedIdx = userAnswers[idx];
               const correctIdx = Number(q.correctOptionIndex);
               const isCorrect = selectedIdx === correctIdx;
-              const isSkipped = selectedIdx === null || selectedIdx === undefined;
+              const isSkipped = selectedIdx === null || selectedIdx === undefined || selectedIdx < 0;
               const isExpanded = expandedIndex === idx;
 
               return (
                 <div
                   key={q.id || idx}
-                  className={`p-3.5 rounded-2xl border text-left transition ${
+                  className={`p-3.5 rounded-2xl border text-left transition duration-200 ${
                     isCorrect
                       ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/60'
                       : isSkipped
@@ -250,7 +268,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 >
                   <div
                     onClick={() => setExpandedIndex(isExpanded ? null : idx)}
-                    className="flex items-start justify-between cursor-pointer gap-2"
+                    className="flex items-start justify-between cursor-pointer gap-2 select-none"
                   >
                     <div className="flex items-start gap-2">
                       {isCorrect ? (
@@ -262,7 +280,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                       )}
                       <div>
                         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
-                          Question {idx + 1}
+                          {t('quiz.question', 'Question')} {idx + 1}
                         </span>
                         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug font-serif">
                           {q.question}
@@ -278,7 +296,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
                   <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex flex-col gap-1 text-[11px]">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-500">Your Answer:</span>
+                      <span className="font-semibold text-slate-500">
+                        {t('quiz.your_answer', 'Your Answer')}:
+                      </span>
                       <span
                         className={`font-mono font-bold ${
                           isCorrect
@@ -291,13 +311,15 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                         {selectedIdx !== null && selectedIdx !== undefined && selectedIdx >= 0
                           ? q.options[selectedIdx]
                           : selectedIdx === -1
-                          ? 'Time Expired ⏱️'
-                          : 'Skipped'}
+                          ? '⏱️ Time Expired'
+                          : t('result.skipped', 'Skipped')}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-500">Correct Answer:</span>
+                      <span className="font-semibold text-slate-500">
+                        {t('quiz.correct_answer', 'Correct Answer')}:
+                      </span>
                       <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         {q.options[correctIdx]}
                       </span>
@@ -305,7 +327,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
                     {(q.hintReference || q.explanationHint) && (
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-500">📖 Scripture Reference:</span>
+                        <span className="font-semibold text-slate-500">
+                          📖 {t('home.study_tools', 'Scripture Reference')}:
+                        </span>
                         <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
                           {q.hintReference || q.explanationHint}
                         </span>

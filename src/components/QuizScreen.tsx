@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import {
@@ -56,14 +56,16 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const [showHintSheet, setShowHintSheet] = useState<boolean>(false);
   const [timerSeconds, setTimerSeconds] = useState<number>(settings.timePerQuestion || 20);
 
-  // Transition State for Level Switch Modal
+  const prevIndexRef = useRef<number>(currentQuestionIndex);
+
+  // Level Transition State
   const [levelTransition, setLevelTransition] = useState<{
     show: boolean;
     completedLevel: DifficultyLevel;
     nextLevel: DifficultyLevel;
   } | null>(null);
 
-  // 1. Sort/Group Questions by Level (Easy -> Medium -> Hard)
+  // Sort Questions Safely by Difficulty Level
   const sortedQuestions = useMemo(() => {
     const levelOrder: Record<string, number> = { easy: 1, medium: 2, hard: 3 };
     return [...questions].sort((a, b) => {
@@ -75,14 +77,20 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
   const currentQuestion = sortedQuestions[currentQuestionIndex];
   const totalQuestions = sortedQuestions.length;
-  const selectedOption = userAnswers[currentQuestionIndex];
+
+  // Map back to original index to maintain correct state alignment with Parent
+  const originalIndex = useMemo(() => {
+    if (!currentQuestion) return currentQuestionIndex;
+    return questions.findIndex((q) => q.id === currentQuestion.id);
+  }, [questions, currentQuestion, currentQuestionIndex]);
+
+  const selectedOption = userAnswers[originalIndex >= 0 ? originalIndex : currentQuestionIndex];
   const hasAnswered = selectedOption !== null && selectedOption !== undefined;
   const isBookmarked = currentQuestion ? bookmarkedIds.includes(currentQuestion.id) : false;
 
-  // Cast question safely for multilingual support
+  // Multilingual safely casting
   const qAny = currentQuestion as any;
 
-  // Language Fallbacks for Questions
   const questionText = isUrdu
     ? qAny?.questionUr || currentQuestion?.question
     : qAny?.questionEn || currentQuestion?.question;
@@ -102,14 +110,14 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const correctIdx = currentQuestion ? Number(currentQuestion.correctOptionIndex) : -1;
   const isSelectedCorrect = selectedOption === correctIdx;
 
-  // Level Detection Logic
-  const currentDifficulty: DifficultyLevel = (currentQuestion?.difficulty?.toLowerCase() as DifficultyLevel) || 'easy';
+  const currentDifficulty: DifficultyLevel =
+    (currentQuestion?.difficulty?.toLowerCase() as DifficultyLevel) || 'easy';
 
-  // Check for Level Completion on Question Index Change
+  // Check for Level Completion when moving FORWARD only
   useEffect(() => {
     setShowHintSheet(false);
 
-    if (currentQuestionIndex > 0) {
+    if (currentQuestionIndex > prevIndexRef.current && currentQuestionIndex > 0) {
       const prevQuestion = sortedQuestions[currentQuestionIndex - 1];
       const prevLevel = (prevQuestion?.difficulty?.toLowerCase() as DifficultyLevel) || 'easy';
       const currLevel = (currentQuestion?.difficulty?.toLowerCase() as DifficultyLevel) || 'easy';
@@ -123,6 +131,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         });
       }
     }
+
+    prevIndexRef.current = currentQuestionIndex;
   }, [currentQuestionIndex, sortedQuestions, settings.soundEnabled]);
 
   // Timer Logic
@@ -134,7 +144,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       setTimerSeconds((prev) => {
         if (prev <= 1) {
           soundFx.playWrong(settings.soundEnabled);
-          onSelectOption(currentQuestionIndex, -1);
+          onSelectOption(originalIndex >= 0 ? originalIndex : currentQuestionIndex, -1);
           return 0;
         }
         return prev - 1;
@@ -144,6 +154,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     return () => clearInterval(interval);
   }, [
     currentQuestionIndex,
+    originalIndex,
     settings.timerEnabled,
     settings.timePerQuestion,
     settings.soundEnabled,
@@ -163,7 +174,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       soundFx.playWrong(settings.soundEnabled);
     }
 
-    onSelectOption(currentQuestionIndex, index);
+    const targetIndex = originalIndex >= 0 ? originalIndex : currentQuestionIndex;
+    onSelectOption(targetIndex, index);
   };
 
   const handleNextClick = () => {
@@ -183,7 +195,6 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const optionLabels = ['A', 'B', 'C', 'D'];
   const progressPercent = Math.round(((currentQuestionIndex + 1) / totalQuestions) * 100);
 
-  // Badge Colors by Difficulty Level
   const getLevelBadge = (level: DifficultyLevel) => {
     switch (level) {
       case 'easy':
@@ -217,15 +228,16 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
   return (
     <div
-      className="flex-1 flex flex-col justify-between p-4 sm:p-5 relative overflow-y-auto bg-slate-50 dark:bg-slate-900"
+      className="flex-1 flex flex-col justify-between p-4 sm:p-5 relative overflow-y-auto bg-slate-50 dark:bg-slate-900 selection:bg-blue-500 selection:text-white"
       dir={isUrdu ? 'rtl' : 'ltr'}
     >
       {/* Top Header Navigation & Status Bar */}
       <div className="flex flex-col gap-3 shrink-0 pt-1">
         <div className="flex items-center justify-between">
           <button
+            type="button"
             onClick={() => setShowExitConfirm(true)}
-            className="p-2 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 transition shadow-xs active:scale-95"
+            className="p-2 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 transition shadow-xs active:scale-95 cursor-pointer"
             aria-label="Exit Quiz"
           >
             <ArrowLeft className={`w-5 h-5 ${isUrdu ? 'rotate-180' : ''}`} />
@@ -233,14 +245,14 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
           <div className="flex items-center gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {t('quiz.question')} {currentQuestionIndex + 1} / {totalQuestions}
+              {t('quiz.question', 'Question')} {currentQuestionIndex + 1} / {totalQuestions}
             </span>
 
             {settings.timerEnabled && (
               <div
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${
                   timerSeconds <= 5
-                    ? 'bg-red-100 text-red-600 border-red-300 dark:bg-red-950/60 dark:text-red-400'
+                    ? 'bg-red-100 text-red-600 border-red-300 dark:bg-red-950/60 dark:text-red-400 animate-pulse'
                     : 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-400'
                 }`}
               >
@@ -251,11 +263,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={() => {
               soundFx.playClick(settings.soundEnabled);
               onToggleBookmark(currentQuestion.id);
             }}
-            className={`p-2 rounded-2xl border transition active:scale-95 ${
+            className={`p-2 rounded-2xl border transition active:scale-95 cursor-pointer ${
               isBookmarked
                 ? 'bg-amber-400/20 border-amber-400 text-amber-500'
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
@@ -293,7 +306,6 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-3xl p-5 shadow-lg relative overflow-hidden flex flex-col gap-3"
           >
             <div className="flex items-center justify-between">
-              {/* Dynamic Level Indicator Badge */}
               <span
                 className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5 ${currentLevelBadge.bg}`}
               >
@@ -302,18 +314,23 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               </span>
 
               <button
+                type="button"
                 onClick={() => {
                   soundFx.playClick(settings.soundEnabled);
                   setShowHintSheet(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition active:scale-95 shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition active:scale-95 shadow-xs cursor-pointer"
               >
                 <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
                 <span>{isUrdu ? 'اشارہ (Hint)' : 'Hint'}</span>
               </button>
             </div>
 
-            <h2 className={`text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug ${isUrdu ? 'font-serif text-right' : 'font-sans text-left'}`}>
+            <h2
+              className={`text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug ${
+                isUrdu ? 'font-serif text-right' : 'font-sans text-left'
+              }`}
+            >
               {questionText}
             </h2>
           </motion.div>
@@ -349,6 +366,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
             return (
               <motion.button
+                type="button"
                 key={`${currentQuestionIndex}-${idx}`}
                 animate={animateProps}
                 transition={{ duration: 0.3 }}
@@ -456,20 +474,22 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       {/* Bottom Controls Bar */}
       <div className="flex items-center justify-between gap-3 shrink-0 pt-2 border-t border-slate-200 dark:border-slate-800">
         <button
+          type="button"
           onClick={handlePrevClick}
           disabled={currentQuestionIndex === 0}
           className={`flex-1 py-3 px-4 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
             currentQuestionIndex === 0
               ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-400'
-              : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100'
+              : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer'
           }`}
         >
-          <ArrowLeft className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} /> {t('quiz.previous')}
+          <ArrowLeft className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} /> {t('quiz.previous', 'Previous')}
         </button>
 
         <button
+          type="button"
           onClick={handleNextClick}
-          className={`flex-1 py-3 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-md active:scale-95 ${
+          className={`flex-1 py-3 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-md active:scale-95 cursor-pointer ${
             hasAnswered
               ? currentQuestionIndex === totalQuestions - 1
                 ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 border border-amber-300/60 shadow-amber-500/20 ring-2 ring-amber-400/40'
@@ -480,22 +500,22 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           }`}
         >
           {currentQuestionIndex === totalQuestions - 1 ? (
-            <>{t('quiz.submit')}</>
+            <>{t('quiz.submit', 'Submit')}</>
           ) : (
             <>
-              {t('quiz.next')} <ArrowRight className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} />
+              {t('quiz.next', 'Next')} <ArrowRight className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} />
             </>
           )}
         </button>
       </div>
 
-      {/* 🎉 Level Completion Table / Transition Overlay Screen */}
+      {/* 🎉 Level Completion Modal */}
       <AnimatePresence>
         {levelTransition?.show && (
           <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ scale: 0.8, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0, y: 20 }}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center flex flex-col items-center gap-4 relative overflow-hidden"
             >
@@ -538,8 +558,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={() => setLevelTransition(null)}
-                className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-extrabold text-sm rounded-2xl shadow-lg shadow-amber-500/20 active:scale-98 transition flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-extrabold text-sm rounded-2xl shadow-lg shadow-amber-500/20 active:scale-98 transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>{isUrdu ? 'اگلا لیول شروع کریں' : 'Start Next Level'}</span>
                 <ArrowRight className={`w-4 h-4 ${isUrdu ? 'rotate-180' : ''}`} />
@@ -577,8 +598,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setShowHintSheet(false)}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                   aria-label="Close Hint"
                 >
                   <X className="w-5 h-5" />
@@ -595,8 +617,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={() => setShowHintSheet(false)}
-                className="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs rounded-2xl shadow-md active:scale-98 transition"
+                className="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs rounded-2xl shadow-md active:scale-98 transition cursor-pointer"
               >
                 {isUrdu ? 'سمجھ گیا!' : 'Got it!'}
               </button>
@@ -619,25 +642,27 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white font-serif">
-                {t('quiz.exit')}?
+                {t('quiz.exit', 'Exit')}?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {t('quiz.confirm_exit')}
+                {t('quiz.confirm_exit', 'Are you sure you want to exit the quiz? Your progress will be saved.')}
               </p>
             </div>
 
             <div className="flex items-center gap-2.5 w-full pt-1">
               <button
+                type="button"
                 onClick={() => setShowExitConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
-                {t('quiz.continue')}
+                {t('quiz.continue', 'Continue')}
               </button>
               <button
+                type="button"
                 onClick={onExitQuiz}
-                className="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-semibold shadow-sm hover:bg-red-700"
+                className="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-semibold shadow-sm hover:bg-red-700 cursor-pointer"
               >
-                {t('quiz.exit')}
+                {t('quiz.exit', 'Exit')}
               </button>
             </div>
           </motion.div>

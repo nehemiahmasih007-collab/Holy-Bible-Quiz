@@ -19,6 +19,8 @@ interface HomeScreenProps {
   selectedCategory: CategoryId;
   onSelectCategory: (catId: CategoryId) => void;
   onStartQuiz: () => void;
+  hasSavedSession?: boolean;
+  onResumeQuiz?: () => void;
   onOpenSettings: () => void;
   onOpenFeedback: () => void;
   onOpenAdmin: () => void;
@@ -56,52 +58,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div className="flex-1 flex flex-col p-4 sm:p-5 gap-5 pb-20 overflow-y-auto relative bg-slate-900 text-white">
       {/* Top Header */}
-      <div className="flex items-center justify-between pt-1">
-        <div 
-          className="flex items-center gap-3 cursor-pointer select-none" 
-          onClick={handleLogoTap}
-        >
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 p-0.5 shadow-lg shadow-blue-500/20 flex items-center justify-center">
-            <div className="w-full h-full bg-slate-900 rounded-[14px] flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-amber-400" />
-            </div>
-          </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
-              Bible Quiz World
-            </h1>
-            <p className="text-xs text-slate-400 font-medium">
-              {t('common.welcome', 'خوش آمدید!')}
-            </p>
-          </div>
-        </div>
+      <div className="relative flex items-center justify-between pt-1 pb-2">
+        {/* Left Side Action Icons */}
+        <div className="flex items-center gap-2 z-10">
+          <button
+            onClick={onOpenSettings}
+            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700/60 shadow-sm cursor-pointer"
+            title={t('common.settings')}
+          >
+            <SettingsIcon className="w-4 h-4" />
+          </button>
 
-        <div className="flex items-center gap-2">
+          <button
+            onClick={onOpenFeedback}
+            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 transition border border-slate-700/60 shadow-sm cursor-pointer"
+            title={t('common.feedback')}
+          >
+            <MessageSquare className="w-4 h-4" />
+          </button>
+
           {showAdminButton && (
             <button
               onClick={onOpenAdmin}
               className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 transition border border-amber-400/30 flex items-center gap-1 text-xs font-bold animate-pulse"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('common.admin', 'ایڈمن')}</span>
+              <span className="hidden sm:inline">{t('common.admin')}</span>
             </button>
           )}
+        </div>
 
-          <button
-            onClick={onOpenFeedback}
-            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 transition border border-slate-700/60 shadow-sm cursor-pointer"
-            title={t('common.feedback', 'فیڈ بیک')}
-          >
-            <MessageSquare className="w-4 h-4" />
-          </button>
+        {/* Center Title - Bible Quiz App (Always English & Centered) */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
+          <h1 className="text-lg font-bold tracking-tight text-white font-sans">
+            Bible Quiz App
+          </h1>
+          <p className="text-[11px] text-slate-400 font-medium">
+            {t('common.welcome')}
+          </p>
+        </div>
 
-          <button
-            onClick={onOpenSettings}
-            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700/60 shadow-sm cursor-pointer"
-            title={t('common.settings', 'سیٹنگز')}
+        {/* Right Side Logo / Icon (Tappable for Admin trigger) */}
+        <div className="z-10">
+          <div 
+            className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 p-0.5 shadow-md shadow-blue-500/20 flex items-center justify-center cursor-pointer select-none" 
+            onClick={handleLogoTap}
           >
-            <SettingsIcon className="w-4 h-4" />
-          </button>
+            <div className="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
+              <BookOpen className="w-5 h-5 text-amber-400" />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -111,15 +117,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full w-fit">
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-xs font-medium text-blue-100">
-              {t('home.ready_challenge', 'کیا آپ آج کے چیلنج کے لیے تیار ہیں؟')}
+              {t('home.ready_challenge')}
             </span>
           </div>
           <div>
             <h2 className="text-xl font-extrabold text-white leading-tight">
-              {t('home.banner_title', 'اپنی بائبل کی معلومات کا امتحان لیں')}
+              {t('home.banner_title')}
             </h2>
             <p className="text-xs text-blue-100/80 mt-1">
-              {t('home.banner_subtitle', 'عہد عتیق اور عہد جدید سے سوالات کے جوابات دیں')}
+              {t('home.banner_subtitle')}
             </p>
           </div>
           <button
@@ -127,7 +133,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="w-full py-3 px-5 rounded-2xl bg-white text-blue-600 font-bold flex items-center justify-center space-x-2 shadow-md hover:bg-blue-50 active:scale-[0.98] transition-all cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>{t('home.start_quiz', 'کوئز شروع کریں')}</span>
+            <span>{t('home.start_quiz')}</span>
           </button>
         </div>
       </div>
@@ -135,7 +141,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Progress Dashboard */}
       <div>
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-          {t('home.your_progress', 'آپ کی پیشرفت')}
+          {t('home.your_progress')}
         </h3>
         <div className="grid grid-cols-3 gap-2.5">
           <div className="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-3 text-center shadow-sm">
@@ -144,7 +150,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {stats.bestScorePercentage}%
             </span>
             <span className="text-[10px] font-medium text-slate-400">
-              {t('home.best_score', 'بہترین اسکور')}
+              {t('home.best_score')}
             </span>
           </div>
 
@@ -154,7 +160,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {stats.totalQuizzesTaken}
             </span>
             <span className="text-[10px] font-medium text-slate-400">
-              {t('home.total_quizzes', 'کل کوئز')}
+              {t('home.total_quizzes')}
             </span>
           </div>
 
@@ -164,7 +170,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {stats.xpPoints}
             </span>
             <span className="text-[10px] font-medium text-slate-400">
-              {t('home.xp_points', 'ایکس پی پوائنٹس')}
+              {t('home.xp_points')}
             </span>
           </div>
         </div>
@@ -173,7 +179,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Study Tools */}
       <div>
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-          {t('home.study_tools', 'مطالعہ کے ٹولز')}
+          {t('home.study_tools')}
         </h3>
         <div className="grid grid-cols-2 gap-2.5">
           <button
@@ -185,10 +191,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <div>
               <span className="block text-xs font-bold text-white">
-                {t('home.bookmarks', 'بک مارکس')}
+                {t('home.bookmarks')}
               </span>
               <span className="text-[10px] text-slate-400">
-                {stats.bookmarkedQuestionIds?.length || 0} {t('home.saved', 'محفوظ کردہ')}
+                {stats.bookmarkedQuestionIds?.length || 0} {t('home.saved')}
               </span>
             </div>
           </button>
@@ -202,9 +208,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <div>
               <span className="block text-xs font-bold text-white">
-                {t('home.all_quizzes', 'تمام کوئز')}
+                {t('home.all_quizzes')}
               </span>
-              <span className="text-[10px] text-slate-400">{t('home.categories', 'اقسام')}</span>
+              <span className="text-[10px] text-slate-400">{t('home.categories')}</span>
             </div>
           </button>
         </div>
@@ -213,13 +219,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Verse Card */}
       <div className="p-4 bg-slate-800/40 border border-slate-700/40 rounded-2xl">
         <span className="text-[10px] font-bold tracking-wider text-blue-400 uppercase">
-          {t('home.verse_of_day', 'آج کی آیت')}
+          {t('home.verse_of_day')}
         </span>
         <p className="text-xs italic text-slate-300 mt-1">
-          {t('home.verse_text', '"تیرا کلام میرے قدموں کے لیے چراغ اور میری راہ کے لیے روشنی ہے۔"')}
+          {t('home.verse_text')}
         </p>
         <span className="text-[10px] text-slate-500 font-semibold mt-1 block">
-          — {t('home.verse_ref', 'زبور 119:105')}
+          — {t('home.verse_ref')}
         </span>
       </div>
     </div>

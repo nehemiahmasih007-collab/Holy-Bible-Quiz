@@ -24,6 +24,24 @@ import { Question, Category } from '../models';
 import { storageService } from '../services/storageService';
 import { exportService } from '../services/ExportService';
 
+// Bible 66 Books from Genesis (Paidaish) to Revelation (Mukashfa) in exact sequence
+const BIBLE_BOOKS = [
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy',
+  'Joshua', 'Judges', 'Ruth', '1 Samuel', '2 Samuel',
+  '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles',
+  'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms',
+  'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah',
+  'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel',
+  'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah',
+  'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai',
+  'Zechariah', 'Malachi', 'Matthew', 'Mark', 'Luke',
+  'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians',
+  'Galatians', 'Ephesians', 'Philippians', 'Colossians',
+  '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy',
+  'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter',
+  '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation'
+];
+
 interface QuestionManagerProps {
   questions: Question[];
   categories: Category[];
@@ -58,14 +76,14 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
   } | null>(null);
 
   // Form inputs
-  const [questionType, setQuestionType] = useState<'mcq' | 'text_input'>('mcq'); // NAYA FEATURE
+  const [questionType, setQuestionType] = useState<'mcq' | 'text_input'>('mcq');
   const [formQuestion, setFormQuestion] = useState('');
   const [optionA, setOptionA] = useState('');
   const [optionB, setOptionB] = useState('');
   const [optionC, setOptionC] = useState('');
   const [optionD, setOptionD] = useState('');
   const [correctIdx, setCorrectIdx] = useState<number>(0);
-  const [correctAnswerText, setCorrectAnswerText] = useState(''); // NAYA FEATURE: User typed answer
+  const [correctAnswerText, setCorrectAnswerText] = useState('');
   const [category, setCategory] = useState<string>(categories[0]?.id || 'gospels');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
   const [language, setLanguage] = useState<'en' | 'ur' | 'hi'>('en');
@@ -111,6 +129,16 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
     setIsModalOpen(true);
   };
 
+  // Switch category automatically when toggling Question Type
+  const handleQuestionTypeChange = (type: 'mcq' | 'text_input') => {
+    setQuestionType(type);
+    if (type === 'text_input') {
+      setCategory(BIBLE_BOOKS[0]); // Default to Genesis
+    } else {
+      setCategory(categories[0]?.id || 'gospels');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -119,7 +147,6 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
       return;
     }
 
-    // Validation Check based on Question Type
     if (questionType === 'mcq') {
       if (!optionA.trim() || !optionB.trim() || !optionC.trim() || !optionD.trim()) {
         setFormError('Please fill in all four answer options for MCQ.');
@@ -599,7 +626,7 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
 
             <form onSubmit={handleSave} className="flex flex-col gap-3 text-xs">
               
-              {/* NAYA FEATURE: Select Question Type Toggle */}
+              {/* Select Question Type Toggle */}
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Question Format / Format type *
@@ -607,7 +634,7 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setQuestionType('mcq')}
+                    onClick={() => handleQuestionTypeChange('mcq')}
                     className={`p-2.5 rounded-xl border font-bold flex items-center justify-center gap-2 transition ${
                       questionType === 'mcq'
                         ? 'bg-amber-500/20 border-amber-500 text-amber-400'
@@ -618,7 +645,7 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setQuestionType('text_input')}
+                    onClick={() => handleQuestionTypeChange('text_input')}
                     className={`p-2.5 rounded-xl border font-bold flex items-center justify-center gap-2 transition ${
                       questionType === 'text_input'
                         ? 'bg-purple-500/20 border-purple-500 text-purple-400'
@@ -729,6 +756,7 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
               </div>
 
               <div className="grid grid-cols-3 gap-2 pt-1">
+                {/* Dynamic Category Dropdown */}
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Category</label>
                   <select
@@ -736,11 +764,17 @@ export const QuestionManager: React.FC<QuestionManagerProps> = ({
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-amber-400"
                   >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {questionType === 'text_input'
+                      ? BIBLE_BOOKS.map((book) => (
+                          <option key={book} value={book}>
+                            {book}
+                          </option>
+                        ))
+                      : categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
                   </select>
                 </div>
 

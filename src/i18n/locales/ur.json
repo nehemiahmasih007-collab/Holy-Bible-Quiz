@@ -1,13 +1,14 @@
 {
   "common": {
-    "app_name": "بائبل کوئز ایپ",
-    "welcome": "بائبل کوئز ایپ میں خوش آمدید",
+    "app_name": "بائبل کوئزایپ",
+    "welcome": "بائبل کوئزایپ میں خوش آمدید!",
     "start_quiz": "کوئز شروع کریں",
     "settings": "ترتیبات",
     "admin": "ایڈمن",
     "back": "واپس",
     "loading": "لوڈنگ ہو رہی ہے...",
-    "language": "زبان"
+    "language": "زبان",
+    "feedback": "تاثرات"
   },
   "home": {
     "select_category": "زمرہ منتخب کریں",
@@ -16,7 +17,21 @@
     "total_quizzes": "کل کوئز",
     "best_score": "بہترین اسکور",
     "daily_quote": "روزانہ کلام کی حوصلہ افزائی",
-    "psalm_119_105": "\"تیرا کلام میرے قدموں کے لیے چراغ اور میری راہ کے لیے روشنی ہے۔\""
+    "psalm_119_105": "\"تیرا کلام میرے قدموں کے لیے چراغ اور میری راہ کے لیے روشنی ہے۔\"",
+    "ready_challenge": "کیا آپ آج کے چیلنج کے لیے تیار ہیں؟",
+    "banner_title": "اپنی بائبل کی معلومات کا امتحان لیں",
+    "banner_subtitle": "عہد عتیق اور عہد جدید سے سوالات کے جوابات دیں",
+    "start_quiz": "کوئز شروع کریں",
+    "your_progress": "آپ کی پیشرفت",
+    "xp_points": "ایکس پی پوائنٹس",
+    "study_tools": "مطالعہ کے ٹولز",
+    "bookmarks": "بک مارکس",
+    "saved": "محفوظ کردہ",
+    "all_quizzes": "تمام کوئز",
+    "categories": "اقسام",
+    "verse_of_day": "آج کی آیت",
+    "verse_text": "\"تیرا کلام میرے قدموں کے لیے چراغ اور میری راہ کے لیے روشنی ہے۔\"",
+    "verse_ref": "زبور 119:105"
   },
   "settings": {
     "title": "کوئز کی ترتیبات",
@@ -54,24 +69,41 @@
     "type_answer_placeholder": "اپنا جواب یہاں ٹائپ کریں...",
     "submit_answer": "جواب جمع کریں",
     "correct_answer": "درست جواب",
-    "your_answer": "آپ کا جواب"
+    "your_answer": "آپ کا جواب",
+    "congratulations": "مبارک ہو!",
+    "level_completed_desc": "آپ نے اس لیول کے تمام سوالات مکمل کر لیے ہیں۔",
+    "completed_level": "مکمل شدہ لیول:",
+    "next_level": "اگلا لیول:",
+    "start_next_level": "اگلا لیول شروع کریں",
+    "start": "شروع کریں"
   },
   "result": {
     "title": "کوئز کے نتائج",
     "score": "آپ کا اسکور",
     "correct": "درست جوابات",
     "wrong": "غلط جوابات",
+    "skipped": "چھوڑے گئے سوالات",
+    "time_taken": "کل وقت",
+    "percentage": "فیصد",
+    "keep_reading": "مطالعہ جاری رکھیں!",
+    "stats_summary": "کوئز کے نتائج کے اعداد و شمار",
     "restart": "کوئز دوبارہ شروع کریں",
     "go_home": "ہوم پر واپس جائیں"
+  },
+  "levels": {
+    "easy": "آسان (EASY)",
+    "medium": "درمیانہ (MEDIUM)",
+    "hard": "مشکل (HARD)"
   },
   "categories": {
     "all": "تمام کلامِ مقدس",
     "old_testament": "عہدِ عتیق",
-    "gospels": "اناجیلِ اربعہ",
+    "gospels": "عہدِ جدید / اناجیلِ اربعہ",
     "wisdom_psalms": "حکمت اور زبور",
     "prophets": "بڑے اور چھوٹے انبیاء",
     "epistles": "خطوط اور اعمال",
-    "miracles_parables": "معجزات اور تمثیلیں"
+    "miracles_parables": "معجزات اور تمثیلیں",
+    "select_testament_book": "عہد نامہ اور کتاب منتخب کریں"
   },
   "category_desc": {
     "all": "دونوں عہد ناموں سے متعلق سوالات",
@@ -81,5 +113,40 @@
     "prophets": "یسعیاہ، یرمیاہ، دانی ایل، یوناہ، اور دیگر",
     "epistles": "رسولوں کے اعمال اور پولس کے خطوط وغیرہ",
     "miracles_parables": "یسوع کی تعلیمات اور معجزات"
+  },
+  "QuestionCategoryScreen": {
+    "title": "سوالات کے زمرے",
+    "select_category": "براہ کرم ایک زمرہ منتخب کریں",
+    "old_testament": "عہدِ عتیق",
+    "new_testament": "عہدِ جدید"
+  },
+  "books": {
+    "Genesis": "پیدائش",
+    "Exodus": "خروج",
+    "Leviticus": "احبار",
+    "Numbers": "گنتی",
+    "Deuteronomy": "استثنا",
+    "Joshua": "یشوع",
+    "Judges": "قضاۃ",
+    "Ruth": "روت",
+    "1 Samuel": "1 سموئیل",
+    "2 Samuel": "2 سموئیل",
+    "Psalms": "زبور",
+    "Proverbs": "امثال",
+    "Isaiah": "یسعیاہ",
+    "Jeremiah": "یرمیاہ",
+    "Daniel": "دانی ایل",
+    "Matthew": "متی",
+    "Mark": "مرقس",
+    "Luke": "لوقا",
+    "John": "یوحنا",
+    "Acts": "اعمال",
+    "Romans": "رومیوں",
+    "1 Corinthians": "1 کرنتھیوں",
+    "2 Corinthians": "2 کرنتھیوں",
+    "Galatians": "گلتیوں",
+    "Ephesians": "افسیوں",
+    "Philippians": "فلپیوں",
+    "Revelation": "مکاشفہ"
   }
 }

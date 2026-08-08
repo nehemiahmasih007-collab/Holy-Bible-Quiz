@@ -7,7 +7,8 @@
     "admin": "Admin",
     "back": "Back",
     "loading": "Loading...",
-    "language": "Language"
+    "language": "Language",
+    "feedback": "Feedback"
   },
   "home": {
     "select_category": "Select Category",
@@ -16,7 +17,21 @@
     "total_quizzes": "Total Quizzes",
     "best_score": "Best Score",
     "daily_quote": "Daily Scripture Encouragement",
-    "psalm_119_105": "\"Your word is a lamp to my feet and a light to my path.\""
+    "psalm_119_105": "\"Your word is a lamp to my feet and a light to my path.\"",
+    "ready_challenge": "Are you ready for today's challenge?",
+    "banner_title": "Test your Bible knowledge",
+    "banner_subtitle": "Answer questions from Old and New Testaments",
+    "start_quiz": "Start Quiz",
+    "your_progress": "Your Progress",
+    "xp_points": "XP Points",
+    "study_tools": "Study Tools",
+    "bookmarks": "Bookmarks",
+    "saved": "Saved",
+    "all_quizzes": "All Quizzes",
+    "categories": "Categories",
+    "verse_of_day": "Verse of the Day",
+    "verse_text": "\"Your word is a lamp to my feet and a light to my path.\"",
+    "verse_ref": "Psalm 119:105"
   },
   "settings": {
     "title": "Quiz Settings",
@@ -54,15 +69,31 @@
     "type_answer_placeholder": "Type your answer here...",
     "submit_answer": "Submit Answer",
     "correct_answer": "Correct Answer",
-    "your_answer": "Your Answer"
+    "your_answer": "Your Answer",
+    "congratulations": "Congratulations!",
+    "level_completed_desc": "You have completed all questions for this level.",
+    "completed_level": "Completed Level:",
+    "next_level": "Next Level:",
+    "start_next_level": "Start Next Level",
+    "start": "Start"
   },
   "result": {
     "title": "Quiz Results",
     "score": "Your Score",
     "correct": "Correct Answers",
     "wrong": "Wrong Answers",
+    "skipped": "Skipped Questions",
+    "time_taken": "Time Taken",
+    "percentage": "Percentage",
+    "keep_reading": "Keep Reading!",
+    "stats_summary": "STATISTICS QUIZ RESULTS",
     "restart": "Restart Quiz",
     "go_home": "Back to Home"
+  },
+  "levels": {
+    "easy": "EASY",
+    "medium": "MEDIUM",
+    "hard": "HARD"
   },
   "categories": {
     "all": "All Scripture",
@@ -71,7 +102,8 @@
     "wisdom_psalms": "Wisdom & Psalms",
     "prophets": "Major & Minor Prophets",
     "epistles": "Epistles & Acts",
-    "miracles_parables": "Miracles & Parables"
+    "miracles_parables": "Miracles & Parables",
+    "select_testament_book": "Select Testament & Book"
   },
   "category_desc": {
     "all": "Questions from across both the Old and New Testaments",
@@ -81,5 +113,40 @@
     "prophets": "Isaiah, Jeremiah, Daniel, Jonah, and others",
     "epistles": "Acts of the Apostles and Epistles of Paul and others",
     "miracles_parables": "The teachings and miracles of Jesus"
+  },
+  "QuestionCategoryScreen": {
+    "title": "Question Categories",
+    "select_category": "Please select a category",
+    "old_testament": "Old Testament",
+    "new_testament": "New Testament"
+  },
+  "books": {
+    "Genesis": "Genesis",
+    "Exodus": "Exodus",
+    "Leviticus": "Leviticus",
+    "Numbers": "Numbers",
+    "Deuteronomy": "Deuteronomy",
+    "Joshua": "Joshua",
+    "Judges": "Judges",
+    "Ruth": "Ruth",
+    "1 Samuel": "1 Samuel",
+    "2 Samuel": "2 Samuel",
+    "Psalms": "Psalms",
+    "Proverbs": "Proverbs",
+    "Isaiah": "Isaiah",
+    "Jeremiah": "Jeremiah",
+    "Daniel": "Daniel",
+    "Matthew": "Matthew",
+    "Mark": "Mark",
+    "Luke": "Luke",
+    "John": "John",
+    "Acts": "Acts",
+    "Romans": "Romans",
+    "1 Corinthians": "1 Corinthians",
+    "2 Corinthians": "2 Corinthians",
+    "Galatians": "Galatians",
+    "Ephesians": "Ephesians",
+    "Philippians": "Philippians",
+    "Revelation": "Revelation"
   }
 }

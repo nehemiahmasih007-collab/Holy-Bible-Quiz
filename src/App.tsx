@@ -30,6 +30,14 @@ import { AdminLogin } from './admin/AdminLogin';
 import { AdminDashboard } from './admin/AdminDashboard';
 import { BottomNavigation } from './components/BottomNavigation';
 
+export type DifficultyLevel = 'easy' | 'medium' | 'hard';
+
+export interface UserLevelProgress {
+  easyCompleted: boolean;
+  mediumCompleted: boolean;
+  hardCompleted: boolean;
+}
+
 const DEFAULT_SETTINGS: QuizSettings = {
   questionCount: 10,
   soundEnabled: true,
@@ -49,9 +57,14 @@ const DEFAULT_STATS: UserStats = {
   bookmarkedQuestionIds: [],
 };
 
+const ACTIVE_QUIZ_SESSION_KEY = 'bible_quiz_active_session';
+const LEVEL_PROGRESS_KEY = 'bible_quiz_level_progress_v2';
+
 export default function App() {
   const [screen, setScreen] = useState<AppScreen>('splash');
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>('');
+  const [currentLevel, setCurrentLevel] = useState<DifficultyLevel>('easy');
+  
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
   const [futureFeatureModal, setFutureFeatureModal] = useState<string | null>(null);
@@ -74,6 +87,29 @@ export default function App() {
     defaultLanguage: 'English',
   });
   const [adminLogs, setAdminLogs] = useState<AdminLog[]>([]);
+
+  // Active Quiz State persistence
+  const [quizQuestions, setQuizQuestions] = useState<Question[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
+  const [userAnswers, setUserAnswers] = useState<(number | null)[]>([]);
+  const [quizStartTime, setQuizStartTime] = useState<number>(Date.now());
+  const [quizTimeSpent, setQuizTimeSpent] = useState<number>(0);
+  const [hasSavedSession, setHasSavedSession] = useState<boolean>(false);
+
+  // Per-category level progress storage map
+  const [levelProgress, setLevelProgress] = useState<Record<string, UserLevelProgress>>(() => {
+    try {
+      const saved = localStorage.getItem(LEVEL_PROGRESS_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Save Progress State
+  useEffect(() => {
+    localStorage.setItem(LEVEL_PROGRESS_KEY, JSON.stringify(levelProgress));
+  }, [levelProgress]);
 
   // Load Database Data
   const loadDataFromDatabase = useCallback(async () => {
@@ -102,7 +138,57 @@ export default function App() {
     return () => unsubscribe();
   }, [loadDataFromDatabase]);
 
-  // Load Settings from localStorage
+  // Restore active quiz session on initial mount
+  useEffect(() => {
+    try {
+      const savedSession = localStorage.getItem(ACTIVE_QUIZ_SESSION_KEY);
+      if (savedSession) {
+        const parsed = JSON.parse(savedSession);
+        if (parsed && Array.isArray(parsed.quizQuestions) && parsed.quizQuestions.length > 0) {
+          setQuizQuestions(parsed.quizQuestions);
+          setCurrentQuestionIndex(parsed.currentQuestionIndex || 0);
+          setUserAnswers(parsed.userAnswers || []);
+          setQuizStartTime(parsed.quizStartTime || Date.now());
+          setSelectedCategory(parsed.selectedCategory || '');
+          setCurrentLevel(parsed.currentLevel || 'easy');
+          setHasSavedSession(true);
+        }
+      }
+    } catch (e) {
+      console.warn('Error restoring session:', e);
+    }
+  }, []);
+
+  // Save state continuously during active quiz
+  useEffect(() => {
+    if (screen === 'quiz' && quizQuestions.length > 0) {
+      const session = {
+        quizQuestions,
+        currentQuestionIndex,
+        userAnswers,
+        quizStartTime,
+        selectedCategory,
+        currentLevel,
+      };
+      localStorage.setItem(ACTIVE_QUIZ_SESSION_KEY, JSON.stringify(session));
+      setHasSavedSession(true);
+    }
+  }, [screen, quizQuestions, currentQuestionIndex, userAnswers, quizStartTime, selectedCategory, currentLevel]);
+
+  // Clear Active Quiz Session
+  const clearQuizSession = () => {
+    localStorage.removeItem(ACTIVE_QUIZ_SESSION_KEY);
+    setHasSavedSession(false);
+  };
+
+  // Resume In-Progress Quiz
+  const handleResumeQuiz = () => {
+    if (quizQuestions.length > 0) {
+      setScreen('quiz');
+    }
+  };
+
+  // Settings & Stats
   const [settings, setSettings] = useState<QuizSettings>(() => {
     try {
       const saved = localStorage.getItem('bible_quiz_settings');
@@ -117,7 +203,6 @@ export default function App() {
     }
   });
 
-  // Load Stats from localStorage
   const [stats, setStats] = useState<UserStats>(() => {
     try {
       const saved = localStorage.getItem('bible_quiz_stats');
@@ -129,7 +214,6 @@ export default function App() {
 
   const { i18n } = useTranslation();
 
-  // Sync i18n with settings state and document attribute
   useEffect(() => {
     if (settings.language) {
       const langCode = settings.language === 'Urdu' ? 'ur' : 'en';
@@ -141,14 +225,6 @@ export default function App() {
     }
   }, [settings.language, i18n]);
 
-  // Quiz Session State
-  const [quizQuestions, setQuizQuestions] = useState<Question[]>([]);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
-  const [userAnswers, setUserAnswers] = useState<(number | null)[]>([]);
-  const [quizStartTime, setQuizStartTime] = useState<number>(Date.now());
-  const [quizTimeSpent, setQuizTimeSpent] = useState<number>(0);
-
-  // Sync settings & stats to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('bible_quiz_settings', JSON.stringify(settings));
@@ -165,7 +241,6 @@ export default function App() {
     }
   }, [stats]);
 
-  // Handle Dark Mode Class on HTML document element
   useEffect(() => {
     if (settings.darkMode) {
       document.documentElement.classList.add('dark');
@@ -180,11 +255,18 @@ export default function App() {
 
   const handleResetStats = () => {
     setStats(DEFAULT_STATS);
+    setLevelProgress({});
     localStorage.removeItem('bible_quiz_stats');
+    localStorage.removeItem(LEVEL_PROGRESS_KEY);
+    clearQuizSession();
   };
 
-  // Prepare questions for Quiz or Question Screen
-  const prepareQuestions = async (overrideCategory?: CategoryId, bookFilter?: string) => {
+  // Prepare questions filtered by language, category, and level
+  const prepareQuestions = async (
+    overrideCategory?: CategoryId, 
+    level: DifficultyLevel = 'easy',
+    bookFilter?: string
+  ) => {
     let pool = questionsList;
     if (pool.length === 0) {
       pool = await storageService.getQuestionsAsync();
@@ -205,15 +287,35 @@ export default function App() {
       }
     }
 
+    // Filter by difficulty level if available in question object
+    const levelFiltered = pool.filter(
+      (q: any) => !q.difficulty || q.difficulty.toLowerCase() === level.toLowerCase()
+    );
+    if (levelFiltered.length > 0) pool = levelFiltered;
+
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     const count = (settings as any).questionCount || (settings as any).questionsPerQuiz || 10;
     return shuffled.slice(0, Math.min(count, shuffled.length));
   };
 
-  // Start Standard MCQs Quiz with specific Category
-  const handleStartQuizWithCategory = async (catId: CategoryId) => {
+  // Start Level-based Quiz
+  const handleStartLevelQuiz = async (catId: CategoryId, level: DifficultyLevel) => {
+    const catProgress = levelProgress[catId] || { easyCompleted: false, mediumCompleted: false, hardCompleted: false };
+
+    // Lock validation
+    if (level === 'medium' && !catProgress.easyCompleted) {
+      alert('Pehle Easy level ke saare sawal hal karein tabhi Medium level unlock hoga!');
+      return;
+    }
+    if (level === 'hard' && !catProgress.mediumCompleted) {
+      alert('Pehle Medium level ke saare sawal hal karein tabhi Hard level unlock hoga!');
+      return;
+    }
+
     setSelectedCategory(catId);
-    const selectedQuestions = await prepareQuestions(catId);
+    setCurrentLevel(level);
+
+    const selectedQuestions = await prepareQuestions(catId, level);
     setQuizQuestions(selectedQuestions);
     setCurrentQuestionIndex(0);
     setUserAnswers(new Array(selectedQuestions.length).fill(null));
@@ -221,19 +323,15 @@ export default function App() {
     setScreen('quiz');
   };
 
-  // Start Standard MCQs Quiz (fallback using selectedCategory)
   const handleStartQuiz = async () => {
-    const selectedQuestions = await prepareQuestions();
-    setQuizQuestions(selectedQuestions);
-    setCurrentQuestionIndex(0);
-    setUserAnswers(new Array(selectedQuestions.length).fill(null));
-    setQuizStartTime(Date.now());
-    setScreen('quiz');
+    const catToUse = selectedCategory || categoriesList[0]?.id || 'all';
+    const catProgress = levelProgress[catToUse] || { easyCompleted: false, mediumCompleted: false, hardCompleted: false };
+    const levelToStart = catProgress.easyCompleted ? (catProgress.mediumCompleted ? 'hard' : 'medium') : 'easy';
+    await handleStartLevelQuiz(catToUse, levelToStart);
   };
 
-  // Start Open Question Screen Mode for specific Book
   const handleStartQuestionModeForBook = async (bookName: string) => {
-    const selectedQuestions = await prepareQuestions(undefined, bookName);
+    const selectedQuestions = await prepareQuestions(undefined, 'easy', bookName);
     setQuizQuestions(selectedQuestions);
     setCurrentQuestionIndex(0);
     setUserAnswers(new Array(selectedQuestions.length).fill(null));
@@ -275,6 +373,19 @@ export default function App() {
     const elapsedSeconds = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
     setQuizTimeSpent(elapsedSeconds);
 
+    // Unlock next level upon completing level questions for current category
+    setLevelProgress((prev) => {
+      const catKey = selectedCategory || 'all';
+      const currentCatProg = prev[catKey] || { easyCompleted: false, mediumCompleted: false, hardCompleted: false };
+
+      let updated = { ...currentCatProg };
+      if (currentLevel === 'easy') updated.easyCompleted = true;
+      if (currentLevel === 'medium') updated.mediumCompleted = true;
+      if (currentLevel === 'hard') updated.hardCompleted = true;
+
+      return { ...prev, [catKey]: updated };
+    });
+
     setStats((prev) => ({
       ...prev,
       totalQuizzesTaken: prev.totalQuizzesTaken + 1,
@@ -294,7 +405,12 @@ export default function App() {
       timestamp: Date.now(),
     });
 
+    clearQuizSession();
     setScreen('result');
+  };
+
+  const handleExitQuiz = () => {
+    setScreen('home');
   };
 
   const handleToggleBookmark = async (id: string) => {
@@ -336,6 +452,8 @@ export default function App() {
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
               onStartQuiz={handleStartQuiz}
+              hasSavedSession={hasSavedSession}
+              onResumeQuiz={handleResumeQuiz}
               onOpenSettings={() => setIsSettingsOpen(true)}
               onOpenFeedback={() => setIsFeedbackOpen(true)}
               onOpenAdmin={() => setScreen('admin_login')}
@@ -353,7 +471,14 @@ export default function App() {
             <CategorySelectScreen
               key="categories"
               categories={categoriesList}
-              onSelectCategoryAndStart={handleStartQuizWithCategory}
+              levelProgress={levelProgress}
+              activeCategorySession={
+                hasSavedSession
+                  ? { categoryId: selectedCategory, level: currentLevel, questionIndex: currentQuestionIndex }
+                  : null
+              }
+              onSelectCategoryAndLevel={handleStartLevelQuiz}
+              onResumeCategoryQuiz={handleResumeQuiz}
             />
           )}
 
@@ -367,7 +492,7 @@ export default function App() {
               onNextQuestion={handleNextQuestion}
               onPrevQuestion={handlePrevQuestion}
               onSubmitQuiz={handleSubmitQuiz}
-              onExitQuiz={() => setScreen('home')}
+              onExitQuiz={handleExitQuiz}
               settings={settings}
               bookmarkedIds={stats.bookmarkedQuestionIds}
               onToggleBookmark={handleToggleBookmark}
@@ -419,7 +544,7 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* Bottom Navigation Bar */}
+      {/* Bottom Navigation */}
       {isUserScreen && (
         <BottomNavigation
           currentScreen={screen === 'categories' ? 'quiz' : screen}
@@ -435,7 +560,7 @@ export default function App() {
         />
       )}
 
-      {/* Language Selection Modal */}
+      {/* Modals */}
       <AnimatePresence>
         {showLangModal && (
           <LanguageSelectModal
@@ -454,7 +579,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Settings Modal */}
       <AnimatePresence>
         {isSettingsOpen && (
           <SettingsModal
@@ -470,7 +594,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Feedback Modal */}
       <AnimatePresence>
         {isFeedbackOpen && (
           <FeedbackModal
@@ -480,7 +603,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Future Preview Modal */}
       <AnimatePresence>
         {futureFeatureModal && (
           <FuturePreviewModal
