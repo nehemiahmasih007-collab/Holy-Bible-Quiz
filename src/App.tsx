@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { Analytics } from '@vercel/analytics/react';
 import {
   AppScreen,
   CategoryId,
@@ -625,6 +626,8 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+
+      <Analytics />
     </AndroidFrame>
   );
 }
